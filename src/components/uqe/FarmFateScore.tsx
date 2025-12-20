@@ -1,4 +1,5 @@
 import { BarChart3, TrendingUp, TrendingDown, AlertTriangle, Shield } from "lucide-react";
+import { FateScoreRadial, MetricsBarChart } from "./FateScoreChart";
 
 const metrics = [
   {
@@ -53,44 +54,18 @@ export const FarmFateScore = () => {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        {/* Main Score */}
+        {/* Main Score with Radial Chart */}
         <div className="lg:col-span-1">
           <div className="glass-card p-8 text-center animate-scale-in">
             <h2 className="font-display text-lg font-semibold text-foreground mb-6">
               Overall Fate Score
             </h2>
             
-            {/* Score Ring */}
-            <div className="relative w-48 h-48 mx-auto mb-6">
-              <svg className="w-full h-full transform -rotate-90">
-                <circle
-                  cx="96"
-                  cy="96"
-                  r="88"
-                  fill="none"
-                  stroke="hsl(var(--secondary))"
-                  strokeWidth="12"
-                />
-                <circle
-                  cx="96"
-                  cy="96"
-                  r="88"
-                  fill="none"
-                  stroke={overallScore < 40 ? "hsl(var(--fate-red))" : overallScore < 60 ? "hsl(var(--fate-amber))" : "hsl(var(--fate-green))"}
-                  strokeWidth="12"
-                  strokeLinecap="round"
-                  strokeDasharray={`${overallScore * 5.53} 553`}
-                  className="transition-all duration-1000"
-                />
-              </svg>
-              <div className="absolute inset-0 flex flex-col items-center justify-center">
-                <span className="text-5xl font-bold text-foreground">{overallScore}</span>
-                <span className="text-sm text-muted-foreground">out of 100</span>
-              </div>
-            </div>
+            {/* Radial Chart */}
+            <FateScoreRadial />
 
             {/* Risk Badge */}
-            <div className={`inline-flex items-center gap-2 px-4 py-2 rounded-full ${
+            <div className={`inline-flex items-center gap-2 px-4 py-2 rounded-full mt-6 ${
               riskLevel === "High" ? "bg-fate-red/20 text-fate-red" :
               riskLevel === "Medium" ? "bg-fate-amber/20 text-fate-amber" :
               "bg-fate-green/20 text-fate-green"
@@ -109,12 +84,12 @@ export const FarmFateScore = () => {
           </div>
         </div>
 
-        {/* Detailed Metrics */}
+        {/* Detailed Metrics with Bar Chart */}
         <div className="lg:col-span-2 space-y-4">
-          <h2 className="font-display text-lg font-semibold text-foreground mb-4">
-            Score Breakdown
-          </h2>
+          {/* Bar Chart */}
+          <MetricsBarChart />
           
+          {/* Metric Cards */}
           {metrics.map((metric, index) => (
             <div
               key={metric.label}

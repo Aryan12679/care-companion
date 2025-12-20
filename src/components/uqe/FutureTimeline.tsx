@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { Clock, ArrowRight, Skull, AlertCircle, Sprout } from "lucide-react";
+import { Clock, Skull, AlertCircle, Sprout } from "lucide-react";
 import { Slider } from "@/components/ui/slider";
+import { TimelineChart } from "./TimelineChart";
 
 const timePoints = [
   { week: 0, label: "Now", date: "Today" },
@@ -38,7 +39,7 @@ const futureData = {
     { week: 6, yield: 115, stress: 4, cost: 3500 },
     { week: 8, yield: 122, stress: 5, cost: 4000 },
     { week: 10, yield: 128, stress: 6, cost: 4200 },
-    { week: 12, yield: 128, stress: 8, cost: 4200 },
+    { week: 12, yield: 135, stress: 8, cost: 4200 },
   ],
 };
 
@@ -65,6 +66,11 @@ export const FutureTimeline = () => {
           Scroll through time to see how different decisions create different futures. 
           One question, multiple destinies.
         </p>
+      </div>
+
+      {/* Recharts Timeline */}
+      <div className="mb-8 animate-scale-in">
+        <TimelineChart />
       </div>
 
       {/* Timeline Slider */}
