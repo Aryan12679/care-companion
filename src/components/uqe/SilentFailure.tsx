@@ -1,41 +1,111 @@
-import { CloudRain, TrendingDown, Eye, AlertTriangle, Activity } from "lucide-react";
+import { useState, useMemo } from "react";
+import { CloudRain, TrendingDown, Eye, AlertTriangle, Activity, Send, Loader2 } from "lucide-react";
+import { useFarm } from "@/contexts/FarmContext";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 
-const silentThreats = [
-  {
-    name: "Gradual Soil Death",
-    severity: 72,
-    trend: "Worsening",
-    detection: "Early Stage",
-    description: "Organic matter depletion detected over last 18 months. Currently invisible to yield but compounding.",
-    projectedImpact: "-23% yield in 4 seasons if unaddressed",
-  },
-  {
-    name: "Invisible Yield Decline",
-    severity: 45,
-    trend: "Stable",
-    detection: "Monitoring",
-    description: "Micro-nutrient imbalance causing sub-optimal growth. Not visible in current harvest.",
-    projectedImpact: "-12% yield efficiency per season",
-  },
-  {
-    name: "Chemical Dependency Spiral",
-    severity: 58,
-    trend: "Increasing",
-    detection: "Active",
-    description: "Increasing pesticide doses needed for same effect. Soil biome disruption detected.",
-    projectedImpact: "+40% input costs within 2 seasons",
-  },
-  {
-    name: "Financial Stress Trajectory",
-    severity: 65,
-    trend: "Accelerating",
-    detection: "Warning",
-    description: "Debt-to-income ratio trending unfavorably. One bad season could trigger crisis.",
-    projectedImpact: "Liquidity risk in 2-3 seasons",
-  },
-];
+interface QueryInput {
+  soilCondition: string;
+  chemicalUsage: string;
+  yieldTrend: string;
+  observations: string;
+}
 
 export const SilentFailure = () => {
+  const { profile, analysis } = useFarm();
+  const [query, setQuery] = useState<QueryInput>({
+    soilCondition: "",
+    chemicalUsage: "",
+    yieldTrend: "",
+    observations: "",
+  });
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [hasAnalyzed, setHasAnalyzed] = useState(false);
+
+  const handleAnalyze = () => {
+    setIsAnalyzing(true);
+    setTimeout(() => {
+      setIsAnalyzing(false);
+      setHasAnalyzed(true);
+    }, 1500);
+  };
+
+  const silentThreats = useMemo(() => {
+    if (!hasAnalyzed || !profile) return [];
+
+    const threats = [];
+    const soilScore = analysis?.soilHealth || 70;
+    const farmSize = parseFloat(profile.farmSize) || 5;
+
+    // Generate threats based on user input
+    if (query.soilCondition.toLowerCase().includes("hard") || query.soilCondition.toLowerCase().includes("compact") || soilScore < 60) {
+      threats.push({
+        name: "Gradual Soil Compaction",
+        severity: Math.min(90, 72 + (farmSize * 2)),
+        trend: "Worsening",
+        detection: "Early Stage",
+        description: `Soil compaction detected in your ${profile.farmSize} acre ${profile.cropType} field. Root development being restricted.`,
+        projectedImpact: `-${Math.round(23 + farmSize)}% yield in 4 seasons if unaddressed`,
+      });
+    }
+
+    if (query.chemicalUsage.toLowerCase().includes("high") || query.chemicalUsage.toLowerCase().includes("increase")) {
+      threats.push({
+        name: "Chemical Dependency Spiral",
+        severity: 68,
+        trend: "Increasing",
+        detection: "Active",
+        description: `Increasing chemical doses detected for ${profile.cropType}. Soil biome disruption likely.`,
+        projectedImpact: `+${Math.round(40 + farmSize * 3)}% input costs within 2 seasons`,
+      });
+    }
+
+    if (query.yieldTrend.toLowerCase().includes("declin") || query.yieldTrend.toLowerCase().includes("less")) {
+      threats.push({
+        name: "Invisible Yield Decline",
+        severity: 55,
+        trend: "Stable",
+        detection: "Monitoring",
+        description: `Micro-nutrient imbalance in ${profile.cropType} causing sub-optimal growth. Pattern matches your described trend.`,
+        projectedImpact: `-${Math.round(12 + farmSize)}% yield efficiency per season`,
+      });
+    }
+
+    if (query.observations) {
+      threats.push({
+        name: "User-Reported Anomaly",
+        severity: 45,
+        trend: "Under Analysis",
+        detection: "New",
+        description: `Based on your observation: "${query.observations.slice(0, 100)}"`,
+        projectedImpact: "Requires further monitoring - potential early warning sign",
+      });
+    }
+
+    // Add financial stress if farm is large
+    if (farmSize > 8) {
+      threats.push({
+        name: "Financial Stress Trajectory",
+        severity: 60 + Math.round(farmSize),
+        trend: "Accelerating",
+        detection: "Warning",
+        description: `Large farm operations (${profile.farmSize} acres) have higher debt exposure. One bad season could trigger crisis.`,
+        projectedImpact: "Liquidity risk in 2-3 seasons",
+      });
+    }
+
+    return threats.length > 0 ? threats : [{
+      name: "Low Risk Profile",
+      severity: 25,
+      trend: "Stable",
+      detection: "Clear",
+      description: `Based on your inputs, your ${profile.cropType} field shows no major silent threats.`,
+      projectedImpact: "Continue monitoring - preventive measures recommended",
+    }];
+  }, [hasAnalyzed, profile, analysis, query]);
+
   return (
     <div className="min-h-screen p-6 md:p-10">
       {/* Header */}
@@ -49,27 +119,88 @@ export const SilentFailure = () => {
         </h1>
         <p className="text-muted-foreground max-w-2xl">
           The most dangerous failures are invisible. These threats don't show symptoms until 
-          it's too late. UQE sees them early.
+          it's too late. UQE sees them early for your {profile?.cropType || "farm"}.
         </p>
       </div>
 
-      {/* Warning Banner */}
-      <div className="glass-card p-6 mb-8 bg-fate-amber/5 border border-fate-amber/20 animate-scale-in">
-        <div className="flex items-start gap-4">
-          <div className="w-12 h-12 rounded-xl bg-fate-amber/20 flex items-center justify-center">
-            <Eye className="w-6 h-6 text-fate-amber" />
+      {/* Query Input Section */}
+      <div className="glass-card p-6 mb-8 animate-scale-in">
+        <h2 className="font-display text-lg font-semibold text-foreground mb-4">
+          Describe Your Farm Conditions
+        </h2>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+          <div className="space-y-2">
+            <Label htmlFor="soilCondition">Soil Condition</Label>
+            <Input
+              id="soilCondition"
+              placeholder="e.g., hard, crumbly, waterlogged"
+              value={query.soilCondition}
+              onChange={(e) => setQuery({ ...query, soilCondition: e.target.value })}
+            />
           </div>
-          <div>
-            <h2 className="font-display text-lg font-semibold text-foreground mb-2">
-              4 Silent Threats Detected
-            </h2>
-            <p className="text-muted-foreground">
-              These issues show no immediate symptoms but are compounding in the background. 
-              Early awareness enables prevention.
-            </p>
+          <div className="space-y-2">
+            <Label htmlFor="chemicalUsage">Chemical/Fertilizer Usage</Label>
+            <Input
+              id="chemicalUsage"
+              placeholder="e.g., high, moderate, organic only"
+              value={query.chemicalUsage}
+              onChange={(e) => setQuery({ ...query, chemicalUsage: e.target.value })}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="yieldTrend">Recent Yield Trend</Label>
+            <Input
+              id="yieldTrend"
+              placeholder="e.g., declining, stable, improving"
+              value={query.yieldTrend}
+              onChange={(e) => setQuery({ ...query, yieldTrend: e.target.value })}
+            />
           </div>
         </div>
+        <div className="space-y-2 mb-4">
+          <Label htmlFor="observations">Any Unusual Observations</Label>
+          <Textarea
+            id="observations"
+            placeholder="Describe anything unusual you've noticed on your farm..."
+            value={query.observations}
+            onChange={(e) => setQuery({ ...query, observations: e.target.value })}
+            rows={2}
+          />
+        </div>
+        <Button onClick={handleAnalyze} disabled={isAnalyzing} className="gap-2">
+          {isAnalyzing ? (
+            <>
+              <Loader2 className="w-4 h-4 animate-spin" />
+              Scanning for Hidden Threats...
+            </>
+          ) : (
+            <>
+              <Send className="w-4 h-4" />
+              Detect Silent Failures
+            </>
+          )}
+        </Button>
       </div>
+
+      {/* Warning Banner */}
+      {hasAnalyzed && (
+        <div className="glass-card p-6 mb-8 bg-fate-amber/5 border border-fate-amber/20 animate-scale-in">
+          <div className="flex items-start gap-4">
+            <div className="w-12 h-12 rounded-xl bg-fate-amber/20 flex items-center justify-center">
+              <Eye className="w-6 h-6 text-fate-amber" />
+            </div>
+            <div>
+              <h2 className="font-display text-lg font-semibold text-foreground mb-2">
+                {silentThreats.length} Silent Threat{silentThreats.length !== 1 ? 's' : ''} Detected
+              </h2>
+              <p className="text-muted-foreground">
+                These issues may show no immediate symptoms but could be compounding in the background. 
+                Early awareness enables prevention for your {profile?.farmSize || ""} acre {profile?.cropType || "farm"}.
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Degradation Visualization */}
       <div className="glass-card p-8 mb-8 animate-slide-up">
@@ -130,76 +261,88 @@ export const SilentFailure = () => {
       </div>
 
       {/* Threats List */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {silentThreats.map((threat, index) => (
-          <div
-            key={threat.name}
-            className="glass-card p-6 animate-slide-up"
-            style={{ animationDelay: `${index * 0.1}s` }}
-          >
-            <div className="flex items-start justify-between mb-4">
-              <div className="flex items-center gap-3">
-                <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${
-                  threat.severity > 60 ? "bg-fate-red/20" : "bg-fate-amber/20"
-                }`}>
-                  {threat.severity > 60 ? (
-                    <AlertTriangle className="w-5 h-5 text-fate-red" />
-                  ) : (
-                    <Activity className="w-5 h-5 text-fate-amber" />
-                  )}
-                </div>
-                <div>
-                  <h3 className="font-semibold text-foreground">{threat.name}</h3>
-                  <span className={`text-xs ${
-                    threat.trend === "Accelerating" || threat.trend === "Worsening" 
-                      ? "text-fate-red" 
-                      : threat.trend === "Increasing" 
-                      ? "text-fate-amber"
-                      : "text-muted-foreground"
+      {hasAnalyzed ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {silentThreats.map((threat, index) => (
+            <div
+              key={threat.name}
+              className="glass-card p-6 animate-slide-up"
+              style={{ animationDelay: `${index * 0.1}s` }}
+            >
+              <div className="flex items-start justify-between mb-4">
+                <div className="flex items-center gap-3">
+                  <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${
+                    threat.severity > 60 ? "bg-fate-red/20" : "bg-fate-amber/20"
                   }`}>
-                    {threat.trend}
-                  </span>
+                    {threat.severity > 60 ? (
+                      <AlertTriangle className="w-5 h-5 text-fate-red" />
+                    ) : (
+                      <Activity className="w-5 h-5 text-fate-amber" />
+                    )}
+                  </div>
+                  <div>
+                    <h3 className="font-semibold text-foreground">{threat.name}</h3>
+                    <span className={`text-xs ${
+                      threat.trend === "Accelerating" || threat.trend === "Worsening" 
+                        ? "text-fate-red" 
+                        : threat.trend === "Increasing" 
+                        ? "text-fate-amber"
+                        : "text-muted-foreground"
+                    }`}>
+                      {threat.trend}
+                    </span>
+                  </div>
                 </div>
-              </div>
-              <span className={`text-xs px-2 py-1 rounded-full ${
-                threat.detection === "Warning" ? "bg-fate-amber/20 text-fate-amber" :
-                threat.detection === "Active" ? "bg-fate-red/20 text-fate-red" :
-                "bg-secondary text-secondary-foreground"
-              }`}>
-                {threat.detection}
-              </span>
-            </div>
-
-            <p className="text-sm text-muted-foreground mb-4">{threat.description}</p>
-
-            {/* Severity bar */}
-            <div className="mb-3">
-              <div className="flex justify-between text-xs mb-1">
-                <span className="text-muted-foreground">Severity Level</span>
-                <span className={threat.severity > 60 ? "text-fate-red" : "text-fate-amber"}>
-                  {threat.severity}%
+                <span className={`text-xs px-2 py-1 rounded-full ${
+                  threat.detection === "Warning" ? "bg-fate-amber/20 text-fate-amber" :
+                  threat.detection === "Active" ? "bg-fate-red/20 text-fate-red" :
+                  "bg-secondary text-secondary-foreground"
+                }`}>
+                  {threat.detection}
                 </span>
               </div>
-              <div className="h-2 bg-secondary rounded-full overflow-hidden">
-                <div
-                  className={`h-full rounded-full transition-all duration-1000 ${
-                    threat.severity > 60 ? "bg-fate-red" : "bg-fate-amber"
-                  }`}
-                  style={{ width: `${threat.severity}%` }}
-                />
-              </div>
-            </div>
 
-            <div className="p-3 rounded-lg bg-secondary/50">
-              <div className="flex items-center gap-2 text-sm">
-                <TrendingDown className="w-4 h-4 text-fate-amber" />
-                <span className="text-muted-foreground">Projected:</span>
-                <span className="text-foreground font-medium">{threat.projectedImpact}</span>
+              <p className="text-sm text-muted-foreground mb-4">{threat.description}</p>
+
+              {/* Severity bar */}
+              <div className="mb-3">
+                <div className="flex justify-between text-xs mb-1">
+                  <span className="text-muted-foreground">Severity Level</span>
+                  <span className={threat.severity > 60 ? "text-fate-red" : "text-fate-amber"}>
+                    {threat.severity}%
+                  </span>
+                </div>
+                <div className="h-2 bg-secondary rounded-full overflow-hidden">
+                  <div
+                    className={`h-full rounded-full transition-all duration-1000 ${
+                      threat.severity > 60 ? "bg-fate-red" : "bg-fate-amber"
+                    }`}
+                    style={{ width: `${threat.severity}%` }}
+                  />
+                </div>
+              </div>
+
+              <div className="p-3 rounded-lg bg-secondary/50">
+                <div className="flex items-center gap-2 text-sm">
+                  <TrendingDown className="w-4 h-4 text-fate-amber" />
+                  <span className="text-muted-foreground">Projected:</span>
+                  <span className="text-foreground font-medium">{threat.projectedImpact}</span>
+                </div>
               </div>
             </div>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      ) : (
+        <div className="text-center p-8 glass-card animate-fade-in">
+          <Eye className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
+          <h3 className="font-display text-lg font-semibold text-foreground mb-2">
+            Describe Your Farm Conditions
+          </h3>
+          <p className="text-muted-foreground">
+            Enter details about your soil, chemical usage, and any observations to detect hidden threats.
+          </p>
+        </div>
+      )}
 
       {/* Bottom Quote */}
       <div className="text-center mt-12 text-muted-foreground text-sm italic animate-fade-in">
