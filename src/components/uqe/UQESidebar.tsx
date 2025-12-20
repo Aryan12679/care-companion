@@ -104,25 +104,19 @@ export const UQESidebar = ({ activeFeature, onFeatureChange }: UQESidebarProps) 
   return (
     <Sidebar className="border-r border-sidebar-border bg-sidebar">
       <SidebarHeader className="p-4 border-b border-sidebar-border">
-        <div className="flex items-center justify-between">
-          <button 
-            onClick={() => navigate("/")}
-            className="flex items-center gap-2 hover:opacity-80 transition-opacity"
-          >
-            <Home className="w-4 h-4 text-muted-foreground" />
-          </button>
-          <SidebarTrigger className="text-muted-foreground hover:text-foreground" />
-        </div>
-        <div className="mt-4">
-          <div className="flex items-center gap-2 mb-1">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center">
             <Crown className="w-5 h-5 text-primary" />
-            <h2 className="font-display font-bold text-lg text-foreground">
-              Agritech Crown
-            </h2>
           </div>
-          <p className="text-xs text-primary font-medium">
-            Future Simulation Enabled
-          </p>
+          <div className="flex-1">
+            <h2 className="font-display font-bold text-sm text-foreground">
+              Agritech Crown Module
+            </h2>
+            <p className="text-xs text-primary">
+              Future Simulation Enabled
+            </p>
+          </div>
+          <SidebarTrigger className="text-muted-foreground hover:text-foreground" />
         </div>
       </SidebarHeader>
 
